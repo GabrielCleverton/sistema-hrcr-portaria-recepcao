@@ -1,0 +1,4 @@
+package com.hrcr.portaria.model;
+public enum Authorizer {
+    DIRECAO_GERAL, DIRECAO_TECNICA, JURIDICO, EQUIPE_MEDICA_PLANTONISTA, SERVICO_SOCIAL, NAO_APLICAVEL
+}

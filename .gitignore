@@ -1,0 +1,31 @@
+# Dependências e builds
+node_modules/
+.next/
+out/
+build/
+target/
+*.tsbuildinfo
+frontend/next-env.d.ts
+frontend/AGENTS.md
+
+# Ferramentas locais (JDK e Maven portáteis)
+_tools/
+
+# Banco de dados local H2 (contém dados reais de pacientes - LGPD)
+data/
+*.mv.db
+*.trace.db
+
+# Configurações locais / IDE
+.vscode/
+.env
+.env*.local
+*.log
+npm-debug.log*
+
+# Backups e artefatos locais
+*.bak
+*.pre16.json
+*.pem
+.DS_Store
+Thumbs.db
