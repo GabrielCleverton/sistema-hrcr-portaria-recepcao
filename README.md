@@ -100,6 +100,50 @@ Filtros de período usam `from` e `to` no formato `YYYY-MM-DD`.
 
 As trocas de acompanhantes são contabilizadas nos indicadores pela **janela declarada no registro** (`MANHA_07_09`, `NOITE_18_20` ou `EXCECAO`), e não pelo relógio do momento do cadastro. O formulário de troca preenche automaticamente a exceção e o autorizador quando a janela "Exceção" é selecionada.
 
+## Deploy (Vercel + Render)
+
+A arquitetura de produção usa o **frontend Next.js na Vercel** e o **backend Spring Boot no Render** (Docker), com o banco H2 em arquivo dentro do container.
+
+### Backend no Render
+
+O arquivo [`render.yaml`](render.yaml) na raiz é um Blueprint do Render:
+
+1. Envie o repositório para o GitHub.
+2. No Render, clique em **New → Blueprint** e selecione o repositório.
+3. O Render lê o `render.yaml`, constrói `backend/Dockerfile` e sobe o serviço `hrcr-portaria-api`.
+4. Health check público: `GET https://<servico>.onrender.com/api/health`.
+5. Login inicial: `admin` / `admin123` (definido em `APP_ADMIN_PASSWORD`; troque após o primeiro acesso).
+
+Variáveis de ambiente aceitas pelo backend:
+
+| Variável | Padrão | Função |
+| --- | --- | --- |
+| `PORT` | `8080` | Porta HTTP (o Render define automaticamente) |
+| `APP_JWT_SECRET` | segredo de desenvolvimento | Segredo JWT (o Render gera um valor aleatório no Blueprint) |
+| `APP_ADMIN_USERNAME` / `APP_ADMIN_PASSWORD` / `APP_ADMIN_NAME` | `admin` / `admin123` / `Administrador` | Usuário inicial criado quando o banco não tem usuários |
+| `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000,https://*.vercel.app` | Origens liberadas (lista separada por vírgula; aceita `*`) |
+| `SPRING_DATASOURCE_URL` | arquivo H2 em `/app/data/portariadb` | Banco de dados |
+| `H2_CONSOLE_ENABLED` | `false` | Habilita o console H2 em `/h2-console` |
+
+> **Importante (plano gratuito do Render):** o disco do container é efêmero — os dados são perdidos a cada novo deploy ou reinício do serviço. Para uma apresentação isso é suficiente; para persistência real, adicione um **Persistent Disk** montado em `/app/data` (plano pago) ou use um banco externo via `SPRING_DATASOURCE_*`.
+
+### Frontend na Vercel
+
+1. No painel da Vercel, **Add New → Project** e importe o mesmo repositório.
+2. Configure **Root Directory = `frontend`** (o framework Next.js é detectado automaticamente).
+3. Em **Environment Variables**, defina `NEXT_PUBLIC_API_BASE` com a URL pública do backend + `/api`, por exemplo `https://hrcr-portaria-api.onrender.com/api` (variável de build — após alterá-la, faça um novo deploy).
+4. Deploy. O CORS do backend já libera `https://*.vercel.app` por padrão; se usar domínio próprio, inclua-o em `APP_CORS_ALLOWED_ORIGINS`.
+
+### Teste local do build de produção
+
+```bat
+cd frontend
+set NEXT_PUBLIC_API_BASE=https://hrcr-portaria-api.onrender.com/api
+npm ci
+npm run build
+npm start
+```
+
 ## Observações
 
 - O protocolo prevê que a portaria não informa diagnóstico, leito ou dados sensíveis; o sistema reforça isso no texto das telas.

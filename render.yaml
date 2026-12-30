@@ -1,0 +1,31 @@
+# Blueprint do Render — backend Spring Boot (Docker) + banco H2 em arquivo.
+# No Render: New > Blueprint > conecte o repositório do GitHub.
+services:
+  - type: web
+    name: hrcr-portaria-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: oregon
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_JWT_SECRET
+        generateValue: true
+      - key: APP_JWT_EXPIRATION_HOURS
+        value: "8"
+      - key: APP_ADMIN_USERNAME
+        value: admin
+      # Senha inicial do administrador (troque depois do primeiro acesso)
+      - key: APP_ADMIN_PASSWORD
+        value: admin123
+      - key: APP_ADMIN_NAME
+        value: Administrador
+      # Libera o frontend na Vercel (produção e previews) e o ambiente local
+      - key: APP_CORS_ALLOWED_ORIGINS
+        value: "https://*.vercel.app,http://localhost:3000,http://127.0.0.1:3000"
+      - key: H2_CONSOLE_ENABLED
+        value: "false"
+      - key: SPRING_DATASOURCE_URL
+        value: "jdbc:h2:file:/app/data/portariadb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"

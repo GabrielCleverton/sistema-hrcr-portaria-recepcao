@@ -1,6 +1,7 @@
 package com.hrcr.portaria.config;
 
 import com.hrcr.portaria.security.JwtAuthFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -24,6 +25,9 @@ import java.util.Arrays;
 public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
 
+    @Value("${app.cors.allowed-origin-patterns:http://localhost:3000,http://127.0.0.1:3000,https://*.vercel.app}")
+    private String allowedOriginPatterns;
+
     public SecurityConfig(JwtAuthFilter jwtAuthFilter) { this.jwtAuthFilter = jwtAuthFilter; }
 
     @Bean
@@ -40,7 +44,16 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
-        config.setAllowedOrigins(Arrays.asList("http://localhost:3000", "http://127.0.0.1:3000"));
+        java.util.List<String> patterns = new java.util.ArrayList<>();
+        for (String origin : allowedOriginPatterns.split(",")) {
+            String trimmed = origin.trim();
+            if (!trimmed.isEmpty()) patterns.add(trimmed);
+        }
+        if (patterns.isEmpty()) {
+            patterns.add("http://localhost:3000");
+            patterns.add("http://127.0.0.1:3000");
+        }
+        config.setAllowedOriginPatterns(patterns);
         config.setAllowedHeaders(Arrays.asList("*"));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -57,6 +70,7 @@ public class SecurityConfig {
             .authorizeRequests()
                 .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .antMatchers("/api/auth/login").permitAll()
+                .antMatchers(HttpMethod.GET, "/api/health").permitAll()
                 .antMatchers("/h2-console/**").permitAll()
                 .antMatchers("/api/**").authenticated()
                 .anyRequest().permitAll()
